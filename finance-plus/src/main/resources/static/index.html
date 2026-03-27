@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <title>Finance Pulse AI</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #121212; color: white; padding: 40px; }
+        .container { max-width: 800px; margin: auto; }
+        .card { background: #1e1e1e; padding: 20px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #333; }
+        input, select, button { padding: 10px; margin: 5px; border-radius: 5px; border: none; }
+        button { background: #007bff; color: white; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .delete-btn { background: #ff4d4d; margin-left: 10px; }
+        .ai-box { background: #2c3e50; border-left: 5px solid #3498db; padding: 15px; font-style: italic; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #333; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💰 Finance Pulse <span style="color: #3498db;">AI</span></h1>
+        
+        <div class="card ai-box">
+            <strong>Gemini AI Tip:</strong> <span id="ai-advice">Click the button below to analyze your spending...</span>
+            <br><button onclick="getAIAdvice()" style="margin-top:10px; background:#3498db;">Get AI Advice</button>
+        </div>
+
+        <div class="card">
+            <h3>Add New Expense</h3>
+            <input type="text" id="title" placeholder="Title (e.g. Pizza)">
+            <input type="number" id="amount" placeholder="Amount">
+            <select id="category">
+                <option value="Food">Food</option>
+                <option value="Transport">Transport</option>
+                <option value="Bills">Bills</option>
+                <option value="Entertainment">Entertainment</option>
+            </select>
+            <button onclick="addExpense()">Add Expense</button>
+        </div>
+
+        <div class="card">
+            <h3>Recent Expenses</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Amount</th>
+                        <th>Category</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="expense-table"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:8080/api/expenses";
+
+        async function loadExpenses() {
+            const res = await fetch(API_URL);
+            const data = await res.json();
+            const table = document.getElementById("expense-table");
+            table.innerHTML = "";
+            data.forEach(exp => {
+                table.innerHTML += `
+                    <tr>
+                        <td>${exp.title}</td>
+                        <td>₹${exp.amount}</td>
+                        <td>${exp.category}</td>
+                        <td><button class="delete-btn" onclick="deleteExpense(${exp.id})">Delete</button></td>
+                    </tr>`;
+            });
+        }
+
+        async function addExpense() {
+            const expense = {
+                title: document.getElementById("title").value,
+                amount: document.getElementById("amount").value,
+                category: document.getElementById("category").value,
+                date: new Date().toISOString().split('T')[0]
+            };
+            await fetch(API_URL, {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(expense)
+            });
+            loadExpenses();
+        }
+
+        async function deleteExpense(id) {
+            await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+            loadExpenses();
+        }
+
+        async function getAIAdvice() {
+            document.getElementById("ai-advice").innerText = "Thinking...";
+            const res = await fetch(`${API_URL}/advice`);
+            const text = await res.text();
+            document.getElementById("ai-advice").innerText = text;
+        }
+
+        loadExpenses();
+    </script>
+</body>
+</html>
